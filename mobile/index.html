@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#040814" />
+  <title>星光圣诞树 · 移动互动贺卡</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Mobile Splash & Loading Screen (also unlocks iOS Audio & Gyroscope on tap!) -->
+  <div class="splash-screen" id="splash-screen">
+    <div class="splash-card">
+      <div class="splash-orb">
+        <div class="splash-ring"></div>
+        <span class="splash-star">✦</span>
+      </div>
+      <h1 class="splash-title">星光圣诞树</h1>
+      <p class="splash-subtitle">MERRY CHRISTMAS · 掌心水晶球</p>
+
+      <div class="splash-progress-wrap" id="splash-progress-wrap">
+        <div class="splash-bar"><div class="splash-bar-fill" id="splash-bar-fill"></div></div>
+        <span class="splash-status" id="splash-status">正在点亮冬夜星光...</span>
+      </div>
+
+      <button class="splash-enter-btn hidden" id="btn-enter" type="button">
+        <span>✦ 轻触点亮圣诞树</span>
+      </button>
+      <p class="splash-hint hidden" id="splash-hint">支持滑动旋转 · 双指开合 · 晃动视差 · 摇一摇抽回忆</p>
+    </div>
+  </div>
+
+  <!-- Three.js Full-Viewport Mobile Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- Minimal Top Bar -->
+  <header class="mobile-header" id="mobile-header">
+    <div class="brand-chip">
+      <span class="chip-star">✦</span>
+      <span class="chip-title">星光圣诞树</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="circle-btn" id="btn-shake-sim" title="摇一摇抽回忆照片" aria-label="随机回忆">🎲</button>
+      <button class="circle-btn music-btn" id="btn-music" title="八音盒音乐" aria-label="开关音乐">🎵</button>
+    </div>
+  </header>
+
+  <!-- Heart Mode Floating Blessing -->
+  <div class="heart-blessing hidden" id="heart-blessing">
+    <span class="blessing-en">MERRY CHRISTMAS</span>
+    <span class="blessing-cn">✦ 愿冬日星光与爱常伴左右 ✦</span>
+  </div>
+
+  <!-- Transient Toast -->
+  <div class="toast-pill hidden" id="toast-pill">翡翠流金</div>
+
+  <!-- Focus Photo Minimal Editorial Bar -->
+  <div class="focus-bar hidden" id="focus-bar">
+    <div class="focus-pull-pill"></div>
+    <div class="focus-row">
+      <button class="focus-nav" id="btn-prev" aria-label="上一张">‹</button>
+      <div class="focus-meta">
+        <span class="focus-title" id="focus-title">冬日星光</span>
+        <span class="focus-sub" id="focus-sub">1 / 12 · 左右滑翻页 · 下滑放回</span>
+      </div>
+      <button class="focus-nav" id="btn-next" aria-label="下一张">›</button>
+    </div>
+  </div>
+
+  <!-- Ultra-Slim Mobile Safe-Area Floating Dock -->
+  <nav class="mobile-dock" id="mobile-dock">
+    <button class="dock-btn active" data-mode="tree" aria-label="圣诞树">
+      <span class="dock-icon">🎄</span>
+      <span class="dock-text">圣诞树</span>
+    </button>
+    <button class="dock-btn" data-mode="scatter" aria-label="星海长廊">
+      <span class="dock-icon">✨</span>
+      <span class="dock-text">长廊</span>
+    </button>
+    <button class="dock-btn" data-mode="heart" aria-label="星光爱心">
+      <span class="dock-icon">🫶</span>
+      <span class="dock-text">爱心</span>
+    </button>
+
+    <div class="dock-sep"></div>
+
+    <button class="dock-btn icon-btn aurora-on" id="btn-aurora" aria-label="极光开关" title="极光">🌌</button>
+    <button class="dock-btn icon-btn" id="btn-theme" aria-label="切换主题" title="换色">🎨</button>
+    <label class="dock-btn icon-btn" for="mobile-photo-upload" aria-label="添加照片" title="换自己的照片">
+      <span>🖼️</span>
+      <input type="file" id="mobile-photo-upload" accept="image/*" multiple hidden />
+    </label>
+    <button class="dock-btn icon-btn" id="btn-guide" aria-label="玩法说明" title="玩法">❔</button>
+  </nav>
+
+  <!-- Mobile Gesture Guide Sheet -->
+  <div class="sheet-backdrop hidden" id="guide-sheet">
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h2>✦ 掌心水晶球玩法</h2>
+        <button class="sheet-close" id="btn-close-guide">×</button>
+      </div>
+      <div class="guide-list">
+        <div class="guide-row">
+          <span class="g-ico">☝️</span>
+          <div><strong>单指拖动</strong><p>360° 惯性旋转圣诞树与悬浮照片长廊</p></div>
+        </div>
+        <div class="guide-row">
+          <span class="g-ico">🤏</span>
+          <div><strong>双指缩放 / 大幅开合</strong><p>轻捏缩放视角；大幅撑开炸成星海，合拢聚回圣诞树</p></div>
+        </div>
+        <div class="guide-row">
+          <span class="g-ico">🖼️</span>
+          <div><strong>点击照片 · 左右切 · 下滑放回</strong><p>点击任意照片居中放大，左右轻扫翻页，向下拖拽放回长廊</p></div>
+        </div>
+        <div class="guide-row">
+          <span class="g-ico">👆👆</span>
+          <div><strong>双击屏幕</strong><p>触发浪漫 3D 发光星光爱心彩蛋</p></div>
+        </div>
+        <div class="guide-row">
+          <span class="g-ico">📱</span>
+          <div><strong>倾斜 & 摇一摇手机</strong><p>倾斜感受裸眼 3D 视差；摇一摇掀起星光雪暴并随机抽照片</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

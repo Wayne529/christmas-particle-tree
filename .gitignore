@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+.thumb_cache/
+pc/.thumb_cache/
+pc/photos/*
+!pc/photos/README.txt
+mobile/photos/*
+!mobile/photos/manifest.json

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星光圣诞树 · 粒子与手势互动空间</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.168.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.168.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Dreamy Preloader / Loading Screen -->
+  <div class="loading-screen" id="loading-screen">
+    <div class="loading-inner">
+      <div class="loading-star-wrap">
+        <div class="loading-ring"></div>
+        <span class="loading-star">✦</span>
+      </div>
+      <h2 class="loading-title">星光圣诞树</h2>
+      <p class="loading-status" id="loading-status">正在点亮冬夜星光...</p>
+      <div class="loading-bar-track">
+        <div class="loading-bar-fill" id="loading-bar-fill"></div>
+      </div>
+      <span class="loading-percent" id="loading-percent">0%</span>
+    </div>
+  </div>
+
+  <!-- Three.js Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Heart Mode Floating Blessing -->
+  <div class="heart-blessing hidden" id="heart-blessing">
+    <span class="blessing-en">MERRY CHRISTMAS</span>
+    <span class="blessing-cn">✦ 愿冬日星光与爱常伴左右 ✦</span>
+  </div>
+
+  <!-- Subtle Floating Toast (for Theme Switch / Swipe Feedback) -->
+  <div class="toast-pill hidden" id="toast-pill">翡翠流金</div>
+
+  <!-- Top Header -->
+  <header class="hud-header" id="hud-header">
+    <div class="brand">
+      <span class="brand-star">✦</span>
+      <div>
+        <h1>星光圣诞树</h1>
+        <p class="subtitle">Merry Christmas · 粒子与手势互动空间</p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="gallery-pill" id="gallery-pill" title="点击刷新 photos/ 文件夹图库">
+        <span class="icon">🗂️</span>
+        <span id="gallery-pill-text">默认图库 · 12 张</span>
+        <span class="refresh-badge">↻</span>
+      </div>
+
+      <div class="gesture-status-pill" id="gesture-pill">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="gesture-status-text">鼠标拖拽旋转 · 点击照片聚焦</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Refined Editorial Focus Photo Placard -->
+  <div class="photo-caption-bar hidden" id="photo-caption-bar">
+    <button class="nav-arrow" id="btn-prev-photo" title="上一张 (← / 右挥手)">‹</button>
+    <div class="caption-content">
+      <div class="caption-top">
+        <span class="caption-title" id="caption-title">极光冬夜</span>
+        <span class="caption-index" id="caption-index">1 / 12</span>
+      </div>
+      <span class="caption-sub" id="caption-sub">AURORA BOREALIS</span>
+    </div>
+    <button class="nav-arrow" id="btn-next-photo" title="下一张 (→ / 左挥手)">›</button>
+    <button class="nav-close" id="btn-exit-focus" title="退出聚焦 (Esc)">×</button>
+  </div>
+
+  <!-- Ultra-Compact Single-Row Bottom Dock -->
+  <nav class="hud-controls" id="hud-controls">
+    <div class="control-group mode-group">
+      <button class="btn mode-btn active" data-mode="tree" title="圣诞树 (握拳 ✊)">
+        <span class="icon">🎄</span><span class="btn-label">树</span>
+      </button>
+      <button class="btn mode-btn" data-mode="scatter" title="星海图片长廊 (张开手 🖐️)">
+        <span class="icon">✨</span><span class="btn-label">长廊</span>
+      </button>
+      <button class="btn mode-btn" data-mode="focus" title="聚焦赏图 (捏合 🤏)">
+        <span class="icon">🖼️</span><span class="btn-label">赏图</span>
+      </button>
+      <button class="btn mode-btn" data-mode="heart" title="3D 星光爱心 (双手比心 🫶)">
+        <span class="icon">🫶</span><span class="btn-label">爱心</span>
+      </button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-group action-group">
+      <button class="btn primary-btn" id="btn-camera" title="开启/关闭摄像头手势操控">
+        <span class="icon">📷</span><span class="btn-label" id="btn-camera-label">手势</span>
+      </button>
+
+      <!-- Compact Popover Menu for Gallery Sources -->
+      <div class="menu-anchor">
+        <button class="btn" id="btn-gallery-menu" title="导入苹果相册 / 选择本地文件夹 / 追加照片">
+          <span class="icon">📁</span><span class="btn-label">图库</span>
+        </button>
+        <div class="dock-popover hidden" id="gallery-popover">
+          <button class="popover-item" id="btn-apple-photos" type="button">
+            <span>🍎</span><span>从苹果相册导入</span>
+          </button>
+          <label class="popover-item" for="folder-upload">
+            <span>📁</span><span>选择本地文件夹</span>
+            <input type="file" id="folder-upload" webkitdirectory directory multiple accept="image/*" hidden />
+          </label>
+          <label class="popover-item" for="photo-upload">
+            <span>＋</span><span>追加单张 / 多张照片</span>
+            <input type="file" id="photo-upload" accept="image/*" multiple hidden />
+          </label>
+        </div>
+      </div>
+
+      <button class="btn icon-only aurora-on" id="btn-aurora" title="开启/关闭顶部极光 (A)">
+        <span class="icon">🌌</span>
+      </button>
+
+      <button class="btn icon-only cinema-on" id="btn-quality" title="画质模式：当前「✨ 效果全开（低发热柔光）」 · 点击切换静音省电 (Q)">
+        <span class="icon" id="btn-quality-icon">✨</span>
+      </button>
+
+      <button class="btn icon-only" id="btn-theme" title="切换梦幻主题配色 (比耶 ✌️ / T)">
+        <span class="icon">🎨</span>
+      </button>
+
+      <button class="btn icon-only" id="btn-music" title="播放/暂停八音盒音乐">
+        <span class="icon">🎵</span>
+      </button>
+
+      <button class="btn icon-only" id="btn-help" title="手势说明">
+        <span class="icon">❔</span>
+      </button>
+
+      <button class="btn icon-only" id="btn-fullscreen" title="进入/退出全屏 (F)">
+        <svg class="icon-svg icon-fs-enter" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V4a1 1 0 0 1 1-1h3M13 3h3a1 1 0 0 1 1 1v3M17 13v3a1 1 0 0 1-1 1h-3M7 17H4a1 1 0 0 1-1-1v-3" />
+        </svg>
+        <svg class="icon-svg icon-fs-exit" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 3v3a1 1 0 0 1-1 1H3M17 7h-3a1 1 0 0 1-1-1V3M13 17v-3a1 1 0 0 1 1-1h3M3 13h3a1 1 0 0 1 1 1v3" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Minimal UI Toggle Button (always visible) -->
+  <button class="hud-toggle" id="btn-toggle-hud" title="隐藏/显示界面 (H)">
+    <span>👁️</span>
+  </button>
+
+  <!-- Webcam PiP Preview for Hand Tracking -->
+  <div class="camera-pip hidden" id="camera-pip">
+    <div class="pip-header">
+      <span class="pip-badge" id="pip-gesture-badge">等待识别手势...</span>
+      <button class="pip-close" id="btn-close-camera" title="关闭摄像头">×</button>
+    </div>
+    <div class="pip-video-wrap">
+      <video id="webcam" autoplay playsinline muted></video>
+      <canvas id="hand-canvas"></canvas>
+    </div>
+    <button class="pip-guide-toggle" id="btn-pip-guide" type="button" aria-expanded="false">
+      <span>手势说明</span>
+      <span class="pip-guide-arrow">▾</span>
+    </button>
+    <div class="pip-guide hidden" id="pip-guide">
+      <div class="pip-guide-row"><span>👐 双手拉合</span><span>放大 / 缩小</span></div>
+      <div class="pip-guide-row"><span>👋 上下左右</span><span>转动长廊选图</span></div>
+      <div class="pip-guide-row"><span>🤏 捏合</span><span>选中放大看图</span></div>
+      <div class="pip-guide-row"><span>👈👉👆👇 挥手</span><span>切上一张/下张</span></div>
+      <div class="pip-guide-row"><span>🖐️ 张手保持</span><span>放回长廊续转</span></div>
+      <div class="pip-guide-row"><span>✊ 握拳</span><span>收拢回圣诞树</span></div>
+    </div>
+  </div>
+
+  <!-- Gesture Guide Modal -->
+  <div class="modal-backdrop hidden" id="help-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>✦ 手势与交互指南</h2>
+        <button class="modal-close" id="btn-close-help">×</button>
+      </div>
+      <div class="gesture-grid">
+        <div class="gesture-item">
+          <div class="gesture-emoji">👐</div>
+          <div>
+            <h3>双手拉开 / 合拢</h3>
+            <p>隔空放大/缩小整个空间视角。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">🖐️</div>
+          <div>
+            <h3>张开五指（展开 / 放回）</h3>
+            <p>展开进入图片长廊；看完放大图后再次张手保持 0.4 秒即可收回照片继续转长廊。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">👋</div>
+          <div>
+            <h3>上下 / 左右移动手掌</h3>
+            <p>顺滑转动图片长廊与俯仰角度，正中亮框照片即为当前对准照片。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">🤏</div>
+          <div>
+            <h3>拇指食指捏合（选中放大）</h3>
+            <p>把当前对准的照片拉近放大至屏幕中央，松手后照片会稳稳停住供欣赏。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">👈👉</div>
+          <div>
+            <h3>左右 / 上下快速挥手</h3>
+            <p>赏图时隔空切上一张 / 下一张照片；在长廊时触发惯性旋转。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">✊</div>
+          <div>
+            <h3>握拳收手</h3>
+            <p>随时将照片与星光粒子聚拢回立体圣诞树。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">✌️</div>
+          <div>
+            <h3>比耶手势</h3>
+            <p>流光切换 4 套高定主题配色。</p>
+          </div>
+        </div>
+        <div class="gesture-item">
+          <div class="gesture-emoji">🫶</div>
+          <div>
+            <h3>双手比心</h3>
+            <p>彩蛋模式：粒子汇聚为 3D 发光爱心。</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer-tip">
+        <span>💡 图库使用：1) 把照片放入项目 <code>photos/</code> 文件夹点右上角「↻」自动加载；2) 点「📁 图库文件夹」直读电脑相册目录；3) 直接拖拽图片或文件夹到页面。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple Photos Album Picker Modal -->
+  <div class="modal-backdrop hidden" id="apple-modal">
+    <div class="modal-card apple-modal-card">
+      <div class="modal-header">
+        <h2>🍎 选择苹果相册拷贝到本地图库</h2>
+        <button class="modal-close" id="btn-close-apple">×</button>
+      </div>
+
+      <p class="apple-desc">
+        选中的相册照片会自动转换为高清 JPG 拷贝至本地 <code>photos/</code> 文件夹并挂上圣诞树（自动跳过视频与 Live Photo 音频）。
+      </p>
+
+      <div class="apple-options">
+        <label class="apple-opt">
+          <span>最多导入：</span>
+          <select id="apple-max-count">
+            <option value="12">12 张</option>
+            <option value="24" selected>24 张（推荐）</option>
+            <option value="36">36 张</option>
+            <option value="60">60 张</option>
+          </select>
+        </label>
+
+        <label class="apple-opt checkbox-opt">
+          <input type="checkbox" id="apple-clear-existing" checked />
+          <span>清空旧图库，仅展示此相册</span>
+        </label>
+      </div>
+
+      <div class="apple-album-list" id="apple-album-list">
+        <div class="apple-placeholder">点击下方刷新或等待读取苹果「照片」相册...</div>
+      </div>
+
+      <div class="apple-status hidden" id="apple-status"></div>
+
+      <div class="apple-footer">
+        <button class="btn" id="btn-refresh-apple">↻ 重新读取相册</button>
+        <button class="btn primary-btn" id="btn-import-apple" disabled>拷贝到本地并挂上树</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Photo Overlay -->
+  <div class="drop-overlay hidden" id="drop-overlay">
+    <div class="drop-box">
+      <span class="drop-icon">✦</span>
+      <p>松开鼠标，将照片挂上圣诞树</p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
